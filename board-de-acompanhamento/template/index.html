@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board de acompanhamento</title>
+<meta name="claude:search" content="Kanban de acompanhamento de cards (bugs e PBIs), com cada card na coluna da etapa em que está, do desenvolvimento ao QA aprovado. Busca, filtros, visão em lista, BI, painel de detalhes com as sete etapas e feedback por card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<!-- DADOS: edite somente o bloco de dados logo abaixo (script com id dados).
+     etapas: 7 dígitos (0 pendente, 1 em andamento, 2 concluída, 3 bloqueada), na ordem:
+     1 Desenvolvimento, 2 Revisão, 3 Testes, 4 Push, 5 PR e card, 6 Merge, 7 QA aprovado.
+     status: andamento | aguardando | bloqueada. ativo: true = em trabalho agora (card animado).
+     O feedback fica no banco da página (coleção "feedback"), ligado à chave "c" + id do card. Os cards vêm ao vivo da coleção "cards" (um documento por work item) e do documento meta/board; este bloco é só o valor inicial. -->
+<script id="dados">
+const ATUALIZADO_EM = "—";
+const TOKEN_EXPIRADO = false;
+const TAREFAS = [
+  {"id": 101, "tipo": "Bug", "col": "Em desenvolvimento", "done": false, "titulo": "[Home] Lista vazia sem o cabeçalho da tabela", "grupo": "Home", "prs": [], "etapas": "2100000", "status": "andamento", "ativo": true, "obs": "Desenvolvimento pronto; em revisão."},
+  {"id": 102, "tipo": "Bug", "col": "Em desenvolvimento", "done": true, "titulo": "[Login] Mensagem de erro genérica", "grupo": "Login", "prs": [1001], "etapas": "2222100", "status": "aguardando", "obs": "PR aberto; aguarda merge."},
+  {"id": 103, "tipo": "Bug", "col": "Em verificação QA", "done": false, "titulo": "[Relatórios] Exportação sem filtro de data", "grupo": "Relatórios", "prs": [998], "etapas": "2222221", "status": "andamento", "obs": "No ambiente de QA; aguarda o reteste."},
+  {"id": 104, "tipo": "PBI", "col": "Concluído", "done": false, "titulo": "[Perfil] Foto do usuário", "grupo": "Perfil", "prs": [990], "etapas": "2222222", "status": "andamento", "obs": "Aprovado pelo QA."},
+  {"id": 105, "tipo": "Bug", "col": "Aguardando Dev", "done": false, "titulo": "[Busca] Ordem dos resultados", "grupo": "Busca", "prs": [], "etapas": "0000000", "status": "bloqueada", "motivo": "Aguardando decisão do PO.", "obs": ""},
+  {"id": 106, "tipo": "Bug", "col": "Aguardando Dev", "done": false, "titulo": "[Home] Filtro de período", "grupo": "Home", "prs": [], "etapas": "0000000", "status": "andamento", "obs": ""}
+];
+</script>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#160a24);--app:light-dark(#faf7fd,#120820);--side:light-dark(#faf7fd,#1c0e2e);
+  --ink:light-dark(#1c0e2e,#f3ecfb);--grey:light-dark(#5d4a78,#bcaad9);--faint:light-dark(#8a7aa3,#82709f);
+  --col:light-dark(#f3eef9,#1c0e2e);--card:light-dark(#ffffff,#29163f);--line:light-dark(#e3d9f0,#402a5e);
+  --hover:light-dark(#ede5f7,#33194d);--shadow:0 1px 2px rgb(28 14 46/.18),0 0 1px rgb(28 14 46/.3);
+  --em:#eb5b4c;--em-ink:light-dark(#c2392b,#ff8a7d);--em-bg:light-dark(#fdecea,#3d1a26);
+  --pink-ink:light-dark(#af2770,#ec7cbb);--pink:light-dark(#fbe6f1,#3a1530);
+  --wait:light-dark(#a8500a,#f3b06a);--wait-bg:light-dark(#fff1e3,#3a2414);
+  --lil:#b98ce6;--vio:#8a7be8;--roxo:#5a2674;
+  --bug:#eb5b4c;--task:#8a7be8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Poppins,"Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--em);outline-offset:2px;border-radius:4px}
+svg{flex:none}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:48px auto;min-height:100vh}
+.topo{grid-column:1/-1;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:0 16px;background:linear-gradient(90deg,#160a24,#2a1240 60%,#3a1440);color:#f3ecfb;border-bottom:2px solid var(--em)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:#f3ecfb}
+.logo img{height:22px;width:auto;display:block}
+.logo i{width:24px;height:24px;border-radius:6px;background:var(--em);display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px;font-weight:800}
+.topo .sep{width:1px;height:20px;background:rgb(255 255 255/.2)}
+.topo .atu{margin-left:auto;color:#bcaad9;font-size:13px;white-space:nowrap;display:flex;align-items:center}
+.topo .atu strong{color:#f3ecfb;margin-left:4px}
+.av{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#eb5b4c,#af2770);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.02em}
+.av.p{width:24px;height:24px;font-size:10px}
+.lado{background:var(--side);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:48px;height:calc(100vh - 48px);align-self:start;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.proj{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.proj i{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#eb5b4c,#af2770 60%,#5a2674);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+.proj b{display:block;font-size:14px;line-height:1.2}
+.proj small{color:var(--grey);font-size:12px}
+.lado h4{margin:12px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.abas{display:flex;flex-direction:column;gap:2px}
+.abas button,.lado .link{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:6px;background:transparent;font-weight:500;cursor:pointer;text-align:left;text-decoration:none;color:var(--ink)}
+.abas button:hover,.lado .link:hover{background:var(--hover)}
+.abas button[aria-selected=true]{background:var(--em-bg);color:var(--em-ink);font-weight:600;box-shadow:inset 3px 0 0 var(--em)}
+.abas button span{margin-left:auto;font-size:12px;color:var(--grey)}
+.principal{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.cab-pag{padding:16px 24px 0}
+.trilha-nav{font-size:13px;color:var(--grey);display:flex;gap:6px;flex-wrap:wrap}
+.trilha-nav span+span::before{content:"/";margin-right:6px;color:var(--faint)}
+h1{font-size:24px;font-weight:600;margin:6px 0 0;letter-spacing:-.01em}
+.aviso{margin:12px 24px 0;padding:10px 14px;border-radius:4px;background:var(--pink);color:var(--pink-ink);font-weight:600;border-left:4px solid var(--pink-ink)}
+.barra{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:14px 24px 12px}
+.busca{position:relative;flex:0 1 260px}
+.busca svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--grey)}
+.busca input{width:100%;height:36px;padding:6px 10px 6px 32px;border:1px solid var(--line);background:var(--bg);border-radius:4px;font-size:14px}
+.busca input:hover{background:var(--hover)}
+.busca input:focus{outline:2px solid var(--em);outline-offset:-1px;background:var(--bg)}
+.avs{display:flex}
+.avs .av{border:2px solid var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-weight:500;font-size:13px;cursor:pointer}
+.chips button:hover{background:var(--hover)}
+.chips button[aria-pressed=true]{background:var(--em-bg);border-color:var(--em);color:var(--em-ink);font-weight:600}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.num{display:inline-flex;align-items:center;gap:6px;height:32px;border-radius:4px;padding:0 10px;font-size:13px;background:var(--col);border:1px solid transparent;cursor:pointer;color:var(--grey)}
+.num b{font-size:14px;font-weight:700;color:var(--ink)}
+.num.on b{color:var(--em-ink)}
+.num.r b{color:var(--pink-ink)}
+.num:hover{background:var(--hover)}
+.num[aria-pressed=true]{border-color:var(--em);background:var(--em-bg)}
+main{flex:1;display:flex;flex-direction:column;padding:0 24px 16px}
+#lista,#bi,#fbview{flex:1}
+.trilho{display:flex;gap:4px;align-items:center;margin-bottom:8px}
+.trilho[hidden]{display:none}
+.seta{flex:none;width:28px;height:28px;border:0;border-radius:4px;background:transparent;color:var(--grey);font-size:18px;line-height:1;cursor:pointer}
+.seta:hover{background:var(--hover)}
+.seta:disabled{opacity:.3;cursor:default;background:transparent}
+.saltos{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;flex:1}
+.saltos::-webkit-scrollbar{display:none}
+.saltos button{flex:none;height:28px;padding:0 10px;border:0;border-radius:4px;background:transparent;font-size:12.5px;cursor:pointer;color:var(--grey);white-space:nowrap}
+.saltos button:hover{background:var(--hover)}
+.saltos button b{margin-left:6px;font-weight:600;color:var(--faint)}
+.saltos button.ativo-col b{color:var(--em-ink)}
+.saltos button.blk-col b{color:var(--pink-ink)}
+.saltos button.vis{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--em)}
+.board{height:max(640px,calc(100vh - 190px));display:grid;grid-auto-flow:column;grid-auto-columns:272px;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;align-items:stretch;padding-bottom:8px;scrollbar-width:auto;scrollbar-color:var(--faint) var(--col)}
+.board.arrasta{cursor:grabbing;scroll-behavior:auto;user-select:none}
+.board::-webkit-scrollbar{height:14px}.board::-webkit-scrollbar-track{background:var(--col);border-radius:7px}.board::-webkit-scrollbar-thumb{background:var(--faint);border-radius:7px;border:3px solid var(--col)}.board::-webkit-scrollbar-thumb:hover{background:var(--grey)}
+.coluna{background:var(--col);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.coluna .cab{padding:10px 12px 6px;display:grid;gap:2px;cursor:grab}
+.coluna h2{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--grey);margin:0;display:flex;align-items:center;gap:8px;flex-direction:row-reverse;justify-content:flex-end}
+.coluna h2::after{content:"";order:2;width:8px;height:8px;border-radius:2px;background:var(--faint)}
+.coluna[data-k=work] h2::after{background:var(--em)}
+.coluna[data-k=wait] h2::after{background:#f3943a}
+.coluna[data-k=ok] h2::after{background:var(--lil)}
+.coluna[data-k=blk] h2::after{background:#af2770}
+.coluna h2 b{font-weight:600;font-size:12px;color:var(--grey);background:light-dark(#e3d9f0,#33194d);border-radius:10px;padding:0 7px;order:0}
+.coluna .sub{margin:0;font-size:12px;color:var(--faint)}
+.coluna .corpo{overflow-y:auto;overscroll-behavior:contain;padding:4px 6px 8px;display:flex;flex-direction:column;gap:6px;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.coluna .corpo::-webkit-scrollbar{width:10px}.coluna .corpo::-webkit-scrollbar-thumb{background:var(--faint);border-radius:5px;border:2px solid var(--col)}
+.coluna.tem-ativo{background:light-dark(#fdf1ef,#241030)}
+.vazia{font-size:13px;color:var(--faint);margin:6px;text-align:center;padding:16px 0;border:1px dashed var(--line);border-radius:4px}
+.card{position:relative;background:var(--card);border:0;border-radius:4px;box-shadow:var(--shadow);padding:10px 12px;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;width:100%;transition:background .12s}
+.card:hover{background:light-dark(#faf7fd,#33194d)}
+.card.blk{box-shadow:var(--shadow),inset 3px 0 0 var(--pink-ink)}
+.card h3{font-size:14px;line-height:1.35;margin:0;font-weight:400;color:var(--ink)}
+.trilha{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.trilha i{height:4px;border-radius:2px;background:var(--line)}
+.trilha i.e2{background:var(--em)}
+.trilha i.e1{background:linear-gradient(90deg,var(--em) 50%,var(--line) 50%)}
+.trilha i.e3{background:var(--pink-ink)}
+.card .obs{margin:0;font-size:12.5px;color:var(--grey);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rodape{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chave{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--grey)}
+.tipo{width:16px;height:16px;border-radius:3px;display:grid;place-items:center;background:var(--bug)}
+.tipo.t{background:var(--task)}
+.tipo::after{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.tipo.t::after{border-radius:1px;width:7px;height:4px;background:none;border-left:2px solid #fff;border-bottom:2px solid #fff;rotate:-45deg;translate:0 -1px}
+.lz{font-size:11px;font-weight:700;padding:1px 5px;border-radius:3px;text-transform:uppercase;letter-spacing:.02em;background:var(--hover);color:var(--grey)}
+.lz.pr{background:var(--em-bg);color:var(--em-ink)}
+.lz.po{background:var(--wait-bg);color:var(--wait)}
+.lz.fb{background:var(--em-bg);color:var(--em-ink)}
+.lz.fb.ajustar,.lz.fb.problema{background:var(--pink);color:var(--pink-ink)}
+.lz.mais{background:none;color:var(--faint);padding:0}
+.rodape .av{margin-left:auto}
+@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}
+.card.ativo{box-shadow:0 0 0 2px transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ang),var(--em),#f3943a 15%,var(--em) 30%,transparent 55%,transparent 75%,var(--em)) border-box;border:2px solid transparent;padding:8px 10px;animation:gira 2.6s linear infinite}
+@keyframes gira{to{--ang:360deg}}
+.selo{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--em-ink);background:var(--em-bg);border-radius:3px;padding:1px 6px}
+.selo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--em);animation:pulsa 1.2s ease-in-out infinite}
+@keyframes pulsa{50%{opacity:.25;transform:scale(.6)}}
+.card.ativo .trilha i.e1{background:linear-gradient(90deg,var(--em) 0 40%,#f3943a 50%,var(--em) 60% 100%);background-size:250% 100%;animation:corre 1.4s linear infinite}
+@keyframes corre{from{background-position:100% 0}to{background-position:-150% 0}}
+.lista{background:var(--bg);border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--grey);font-weight:600;padding:8px 12px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.lin{cursor:pointer}tr.lin:hover td{background:var(--hover)}
+td .trilha{width:110px}
+td .rodape{flex-wrap:nowrap}
+.st{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:var(--hover);color:var(--grey);white-space:nowrap}
+.st.work{background:light-dark(#efeafd,#2b2450);color:light-dark(#5b4bc4,#b9adf5)}
+.st.wait{background:var(--wait-bg);color:var(--wait)}
+.st.ok{background:var(--em-bg);color:var(--em-ink)}
+.st.blk{background:var(--pink);color:var(--pink-ink)}
+#bi{display:flex;flex-direction:column;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.kpi span{font-size:12px;color:var(--grey);font-weight:600;text-transform:uppercase;letter-spacing:.03em;display:block}
+.kpi b{display:block;font-weight:600;font-size:28px;line-height:1.2;margin-top:4px;color:var(--ink)}
+.kpi b small{font-size:13px;color:var(--grey);font-weight:400;margin-left:6px}
+.kpi.r b{color:var(--pink-ink)}
+.graf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.graf>div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:16px}
+.graf h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.graf p.nota-bi{margin:0 0 12px;font-size:12.5px;color:var(--grey)}
+.barras{display:grid;gap:8px}
+.barra-l{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px}
+.barra-l .trk{height:8px;background:var(--col);border-radius:4px;overflow:hidden}
+.barra-l .trk i{display:block;height:100%;background:var(--em);border-radius:4px}
+.barra-l.r .trk i{background:var(--pink-ink)}
+.barra-l b{text-align:right;font-weight:600}
+.semdado{color:var(--grey);font-size:13px;margin:0}
+.fbs{display:grid;gap:8px}
+.fbitem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 16px;padding:12px 16px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.fbitem .nota{font-weight:600;color:var(--em-ink)}
+.fbitem .nota.ajustar,.fbitem .nota.problema{color:var(--pink-ink)}
+.fbitem p{margin:0}
+.fbitem small{color:var(--grey);font-size:12px}
+.fbitem button.ver{background:none;border:0;padding:0 0 0 6px;color:var(--em-ink);cursor:pointer;font-weight:600;font-size:12px}
+.estado{color:var(--grey);font-size:14px;padding:8px 0}
+dialog{border:0;padding:0;margin:auto;width:min(960px,calc(100% - 32px));max-height:calc(100% - 64px);background:var(--bg);color:var(--ink);border-radius:8px;box-shadow:0 12px 48px rgb(22 10 36/.45)}
+dialog::backdrop{background:rgb(22 10 36/.6)}
+.dlg{display:grid;grid-template-columns:minmax(0,1fr) 280px}
+.dlg .top{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.dlg .top .chave{font-size:13px}
+.esq{padding:18px 20px 24px;display:grid;gap:14px;align-content:start}
+.dir{padding:18px 20px 24px;border-left:1px solid var(--line);display:grid;gap:14px;align-content:start;background:var(--side)}
+.dlg h2{margin:0;font-weight:600;font-size:22px;line-height:1.25}
+.fechar{width:32px;height:32px;border:0;border-radius:4px;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--grey)}
+.fechar:hover{background:var(--hover)}
+.campo small{display:block;font-size:12px;color:var(--grey);font-weight:600;margin-bottom:4px}
+.campo div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.links a{font-weight:600;font-size:13px;color:var(--em-ink);text-decoration:none}
+.links a:hover{text-decoration:underline}
+.etapas{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.etapas li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:13.5px}
+.etapas li i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--bg);justify-self:center}
+.etapas li.e2 i{background:var(--em);border-color:var(--em)}
+.etapas li.e1 i{background:linear-gradient(90deg,var(--em) 50%,var(--bg) 50%);border-color:var(--em)}
+.etapas li.e3 i{background:var(--pink-ink);border-color:var(--pink-ink)}
+.etapas li small{color:var(--faint);font-size:12px}
+.etapas li.e1 small{color:var(--em-ink);font-weight:600}
+.etapas li.e3 small{color:var(--pink-ink);font-weight:600}
+.texto{margin:0;font-size:14px;line-height:1.55}
+.dlg h3{margin:6px 0 0;font-size:14px;font-weight:600}
+.notas{display:flex;flex-wrap:wrap;gap:6px}
+.notas button{flex:1 1 110px;height:36px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-weight:500;cursor:pointer}
+.notas button:hover{background:var(--hover)}
+.notas button.bom[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#fff}
+.notas button.ajustar[aria-pressed=true]{background:var(--wait-bg);color:var(--wait);border-color:var(--wait)}
+.notas button.problema[aria-pressed=true]{background:var(--pink);color:var(--pink-ink);border-color:var(--pink-ink)}
+textarea{width:100%;min-height:84px;font-size:14px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);border-radius:4px;resize:vertical}
+.enviar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.enviar button{height:32px;padding:0 14px;border:0;border-radius:4px;background:var(--em);color:#fff;font-weight:600;cursor:pointer}
+.enviar button:disabled{opacity:.45;cursor:default}
+.enviar small{color:var(--grey);font-size:12px}
+.hist{display:grid;gap:10px}
+.hist div{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 10px}
+.hist .av{grid-row:span 2}
+.hist p{margin:0}
+.hist small{color:var(--grey);font-size:12px}
+.hist small strong{color:var(--ink)}
+.hist div.ajustar small strong,.hist div.problema small strong{color:var(--pink-ink)}
+.hist button{background:none;border:0;padding:0 0 0 8px;color:var(--grey);cursor:pointer;font-size:12px}
+.hist button:hover{color:var(--pink-ink)}
+.card.mudou{animation:mudou 2.4s ease-out}
+@keyframes mudou{0%{box-shadow:0 0 0 3px var(--em),var(--shadow)}100%{box-shadow:var(--shadow)}}
+.vivo{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#fff;background:rgb(255 255 255/.12);border-radius:10px;padding:2px 9px;margin-right:8px}
+.vivo::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulsa 1.4s ease-in-out infinite}
+.ajuda{margin-top:auto;padding:12px 8px 4px;color:var(--faint);font-size:12px;line-height:1.5}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto minmax(0,1fr)}.lado{grid-column:1;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 12px;flex-direction:row;overflow-x:auto}.proj,.lado h4,.ajuda,.lado .link{display:none}.abas{flex-direction:row}.abas button{white-space:nowrap;width:auto}.nums{margin-left:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.graf{grid-template-columns:minmax(0,1fr)}.fbitem{grid-template-columns:minmax(0,1fr)}.dlg{grid-template-columns:minmax(0,1fr)}.dir{border-left:0;border-top:1px solid var(--line)}.cab-pag,.barra,main{padding-inline:12px}.topo .atu{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--grey);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.card.ativo,.selo::before,.card.ativo .trilha i.e1{animation:none}.card.ativo{background:var(--card);border-color:var(--em)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<div class="topo">
+  <div class="logo"><img src="logo.svg" alt="Logo"><span class="sep" aria-hidden="true"></span>Meu Produto</div>
+  <span class="sep"></span>
+  <span style="color:#bcaad9">Boards</span>
+  <span class="atu"><span class="vivo" id="vivo" hidden title="O board recebe as mudanças na hora, sem recarregar">ao vivo</span>Atualizado em <strong id="atualizado"></strong></span>
+  <span class="av" title="Responsável">EU</span>
+</div>
+<nav class="lado" aria-label="Navegação">
+  <div class="proj"><i>T</i><div><b>Meu Projeto</b><small>Projeto de software</small></div></div>
+  <h4>Planejamento</h4>
+  <div class="abas" role="tablist" aria-label="Visão">
+    <button role="tab" id="aba-kanban" data-v="kanban"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2" width="3.5" height="12" rx="1"/><rect x="6.25" y="2" width="3.5" height="8" rx="1"/><rect x="11" y="2" width="3.5" height="10" rx="1"/></svg>Board</button>
+    <button role="tab" id="aba-lista" data-v="lista"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h9M5 8h9M5 12h9"/><circle cx="2.2" cy="4" r=".9" fill="currentColor"/><circle cx="2.2" cy="8" r=".9" fill="currentColor"/><circle cx="2.2" cy="12" r=".9" fill="currentColor"/></svg>Backlog</button>
+    <button role="tab" id="aba-fb" data-v="fb"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3h0A1.5 1.5 0 0 1 2 9.5z"/></svg>Feedback <span id="nfb"></span></button>
+    <button role="tab" id="aba-bi" data-v="bi"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14h12M4 11V7M8 11V3M12 11V5.5"/></svg>Relatórios (BI)</button>
+  </div>
+  <h4>Links</h4>
+  <a class="link" href="https://dev.azure.com/SUA-ORG/SEU-PROJETO/_boards" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5"/></svg>Azure DevOps</a>
+  <a class="link" href="https://dev.azure.com/SUA-ORG/SEU-PROJETO/_git/SEU-REPOSITORIO/pullrequests" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="3.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="12.5" r="1.5"/><path d="M4 5v6M12 11V6a2 2 0 0 0-2-2H7"/></svg>Pull requests</a>
+  <p class="ajuda">Um card por work item, na coluna da primeira etapa que falta. Os 7 traços são as etapas (desenvolvimento, revisão, testes, push, PR, merge, QA); borda animada = em trabalho agora. Com "ao vivo", as mudanças chegam sem recarregar.</p>
+</nav>
+<div class="principal">
+  <div class="cab-pag">
+    <div class="trilha-nav"><span>Projetos</span><span>Meu Projeto</span><span>Meu Repositório</span></div>
+    <h1>Board QA · Sprint</h1>
+  </div>
+  <div class="aviso" id="aviso" hidden role="alert">Token do Azure DevOps expirado: enquanto não for renovado, não dá para abrir PRs nem atualizar os cards.</div>
+  <div class="barra">
+    <label class="busca"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg><input id="busca" type="search" placeholder="Buscar neste board" aria-label="Buscar por card, PR ou texto"></label>
+    <div class="avs" aria-hidden="true"><span class="av p" title="Responsável">EU</span></div>
+    <div class="chips" id="filtros" role="group" aria-label="Filtro"></div>
+    <div class="nums" id="nums"></div>
+  </div>
+  <main>
+    <nav class="trilho" id="trilho" aria-label="Ir para a coluna"><button class="seta" id="ant" aria-label="Coluna anterior">‹</button><div class="saltos" id="saltos"></div><button class="seta" id="prox" aria-label="Próxima coluna">›</button></nav>
+    <div class="board" id="board" aria-label="Kanban por etapa" tabindex="0"></div>
+    <div class="lista" id="lista" hidden></div>
+    <div id="bi" hidden></div>
+    <div id="fbview" hidden><div class="estado" id="fbestado">Carregando o feedback…</div><div class="fbs" id="fbs"></div></div>
+  </main>
+</div>
+</div>
+<dialog id="dlg" aria-labelledby="dlg-titulo"><div class="dlg" id="dlg-corpo"></div></dialog>
+<script>
+{
+const ORG = "https://dev.azure.com/SUA-ORG/SEU-PROJETO";
+const RESPONSAVEL = "Seu Nome";
+const SIGLA = RESPONSAVEL.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+const ETAPAS = ["Desenvolvimento","Revisão","Testes","Push","PR e card","Merge","QA aprovado"];
+const EST = {"0":"pendente","1":"em andamento","2":"concluída","3":"bloqueada"};
+const COLUNAS = [
+  {id:"fila", nome:"Na fila", sub:"Ainda não iniciados", k:""},
+  {id:"e0", nome:"Desenvolvimento", k:"work"},
+  {id:"e1", nome:"Revisão", k:"work"},
+  {id:"e2", nome:"Testes", sub:"Suíte, build, e2e", k:"work"},
+  {id:"e3", nome:"Push", k:"work"},
+  {id:"e4", nome:"PR e card", k:"work"},
+  {id:"e5", nome:"Aguardando merge", sub:"PR aberto", k:"wait"},
+  {id:"e6", nome:"No QA", sub:"Mesclado, esperando deploy e reteste", k:"wait"},
+  {id:"ok", nome:"Concluído", sub:"QA aprovado", k:"ok"},
+  {id:"blk", nome:"Bloqueado", sub:"Decisão do PO ou dado do QA", k:"blk"}
+];
+const NOTAS = [{id:"bom",nome:"Ficou bom"},{id:"ajustar",nome:"Precisa ajustar"},{id:"problema",nome:"Problema"}];
+const FILTROS = [{id:"todos",nome:"Todos"},{id:"ativo",nome:"Em trabalho"},{id:"pr",nome:"Com PR"},{id:"po",nome:"Aguardando PO"},{id:"blk",nome:"Bloqueados"},{id:"comfb",nome:"Com feedback"}];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const chave = t => "c" + t.id;
+const coluna = t => {
+  if (t.status === "bloqueada") return "blk";
+  if (t.etapas === "0000000") return "fila";
+  const i = [...t.etapas].findIndex(c => c !== "2");
+  return i < 0 ? "ok" : "e" + i;
+};
+const norm = r => Object.assign({prs:[], etapas:"0000000", status:"andamento", obs:"", grupo:"", tipo:"Bug"}, r, {cards: typeof r.id === "number" ? [r.id] : []});
+let TA = TAREFAS.map(norm), AT = ATUALIZADO_EM, TOK = TOKEN_EXPIRADO, aoVivo = false;
+const nomeCol = id => COLUNAS.find(c=>c.id===id).nome;
+const tipoCol = id => (COLUNAS.find(c=>c.id===id)||{}).k || "";
+const iniciais = n => String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+const CORES = ["#6554c0","#0c66e4","#22a06b","#c9372c","#a54800","#1d7afc","#8f7ee7"];
+const cor = id => CORES[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%CORES.length];
+const aguardaPO = t => t.status === "aguardando" || /\bPO\b/.test(t.obs || "") && /pergunta|aguard|decis|dúvida/i.test(t.obs || "");
+const ler = (k,d) => { try { return localStorage.getItem(k) ?? d } catch { return d } };
+const gravar = (k,v) => { try { localStorage.setItem(k,v) } catch {} };
+let filtro = ler("board.filtro","todos"), visao = ler("board.visao","kanban"), busca = "";
+let FB = [], fbOk = null, db = null, user = null, eu = null, nomes = {};
+const fbDe = t => FB.filter(f => f.tarefa === chave(t));
+const quando = ms => new Date(ms).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const nomeDe = id => (nomes[id] && nomes[id].name) || "Alguém";
+const nomeNota = id => (NOTAS.find(n=>n.id===id) || {}).nome || "";
+
+const passa = t => {
+  if (filtro === "ativo" && !t.ativo) return false;
+  if (filtro === "pr" && !t.prs.length) return false;
+  if (filtro === "po" && !aguardaPO(t)) return false;
+  if (filtro === "blk" && t.status !== "bloqueada") return false;
+  if (filtro === "comfb" && !fbDe(t).length) return false;
+  if (!busca) return true;
+  const q = busca.toLowerCase().replace(/^[#!]/,"");
+  return [t.titulo, t.grupo, t.obs, t.motivo, t.col, ...t.cards, ...t.prs].join(" ").toLowerCase().includes(q);
+};
+const trilha = t => `<div class="trilha" role="img" aria-label="${esc([...t.etapas].map((c,i)=>ETAPAS[i]+" "+EST[c]).join(", "))}">${[...t.etapas].map(c=>`<i class="e${c}"></i>`).join("")}</div>`;
+const marcas = t => {
+  const f = fbDe(t), m = [];
+  if (aguardaPO(t) && t.status !== "bloqueada") m.push('<span class="po">aguarda PO</span>');
+  if (f.length) m.push(`<span class="fb ${esc(f[0].nota)}">${f.length} feedback · ${esc(nomeNota(f[0].nota))}</span>`);
+  return m.length ? `<div class="marcas">${m.join("")}</div>` : "";
+};
+const ids = t => t.cards.map(n=>`<span>#${n}</span>`).join("") + t.prs.map(n=>`<span class="pr">!${n}</span>`).join("");
+const chaveHTML = t => t.tipo==="Tarefa" ? `<span class="chave" title="Tarefa sem work item próprio"><span class="tipo t" aria-hidden="true"></span>Tarefa</span>` : `<span class="chave" title="${t.tipo==="PBI"?"Product Backlog Item":"Bug"}"><span class="tipo${t.tipo==="PBI"?" t":""}" aria-hidden="true"></span>#${t.id}</span>`;
+const rodape = t => {
+  const f = fbDe(t), m = [chaveHTML(t)];
+  t.prs.slice(0,2).forEach(n=>m.push(`<span class="lz pr" title="${t.etapas[5]==="2"?"PR mesclado":"PR aberto"}">${t.etapas[5]==="2"?"✓ ":""}!${n}</span>`));
+  if (t.prs.length > 2) m.push(`<span class="lz mais">+${t.prs.length-2}</span>`);
+  if (aguardaPO(t) && t.status !== "bloqueada") m.push('<span class="lz po">PO</span>');
+  if (f.length) m.push(`<span class="lz fb ${esc(f[0].nota)}" title="${esc(nomeNota(f[0].nota))}">${f.length} fb</span>`);
+  m.push(`<span class="av p" title="${esc(RESPONSAVEL)}" aria-label="Responsável: ${esc(RESPONSAVEL)}">${SIGLA}</span>`);
+  return `<div class="rodape">${m.join("")}</div>`;
+};
+const cardHTML = (t,i) => `<button class="card${t.ativo?" ativo":""}${t.status==="bloqueada"?" blk":""}" data-i="${i}" data-id="${t.id}">
+  ${t.ativo?'<span class="selo">trabalhando agora</span>':""}
+  <h3>${esc(t.titulo)}</h3>
+  ${t.motivo&&t.status==="bloqueada"?`<p class="obs">${esc(t.motivo)}</p>`:""}
+  ${trilha(t)}
+  ${rodape(t)}
+</button>`;
+const nC = ts => ts.reduce((s,t)=>s+Math.max(1,t.cards.length),0);
+
+function render(){
+  $("atualizado").textContent = AT;
+  $("aviso").hidden = !TOK;
+  const stats = [
+    {f:"ativo", n:nC(TA.filter(t=>t.ativo)), on:true, l:"em trabalho agora"},
+    {f:"pr", n:nC(TA.filter(t=>t.prs.length && coluna(t)!=="ok")), l:"com PR"},
+    {f:"blk", n:nC(TA.filter(t=>t.status==="bloqueada")), r:true, l:"bloqueados"},
+    {f:"po", n:nC(TA.filter(aguardaPO)), r:true, l:"aguardando PO"},
+    {f:"comfb", n:FB.length, l:"feedbacks"}
+  ];
+  $("nums").innerHTML = stats.map(s=>`<button class="num${s.r?" r":""}${s.on?" on":""}" data-f="${s.f}" aria-pressed="${filtro===s.f}"><b>${s.n}</b><span>${s.l}</span></button>`).join("");
+  $("filtros").innerHTML = FILTROS.map(f=>`<button data-f="${f.id}" aria-pressed="${filtro===f.id}">${f.nome}</button>`).join("");
+  $("nfb").textContent = FB.length ? FB.length : "";
+  for (const b of document.querySelectorAll(".abas button")) b.setAttribute("aria-selected", b.dataset.v === visao);
+  $("board").hidden = visao !== "kanban"; $("trilho").hidden = visao !== "kanban"; $("lista").hidden = visao !== "lista"; $("fbview").hidden = visao !== "fb"; $("bi").hidden = visao !== "bi";
+  const vis = TA.map((t,i)=>[t,i]).filter(([t])=>passa(t));
+  if (visao === "kanban") {
+    const por = {}; COLUNAS.forEach(c=>por[c.id]=[]);
+    vis.forEach(p=>por[coluna(p[0])].push(p));
+    $("board").innerHTML = COLUNAS.filter(c=>por[c.id].length || (filtro==="todos" && !busca)).map(c=>{
+      const ps = por[c.id].sort((a,b)=>(b[0].ativo?1:0)-(a[0].ativo?1:0));
+      const cls = ["coluna", ps.some(p=>p[0].ativo)?"tem-ativo":""].join(" ").trim();
+      return `<section class="${cls}" data-k="${tipoCol(c.id)}" id="col-${c.id}" aria-label="${esc(c.nome)}"><div class="cab"><h2><b>${nC(ps.map(p=>p[0]))}</b>${esc(c.nome)}</h2>${c.sub?`<p class="sub">${esc(c.sub)}</p>`:""}</div><div class="corpo">${ps.length?ps.map(p=>cardHTML(p[0],p[1])).join(""):'<p class="vazia">Nada aqui.</p>'}</div></section>`;
+    }).join("") || '<p class="estado">Nenhum card com esse filtro.</p>';
+    $("saltos").innerHTML = [...$("board").querySelectorAll(".coluna")].map(sec=>`<button data-col="${sec.id}" class="${sec.classList.contains("tem-ativo")?"ativo-col":""}${sec.dataset.k==="blk"?" blk-col":""}">${esc(sec.getAttribute("aria-label"))}<b>${sec.querySelector("h2 b").textContent}</b></button>`).join("");
+    marcaVisiveis();
+  } else if (visao === "lista") {
+    $("lista").innerHTML = vis.length ? `<table class="stack"><thead><tr><th>Chave</th><th>Resumo</th><th>Status</th><th>PR</th><th>Etapas</th><th>Responsável</th><th>Feedback</th></tr></thead><tbody>${vis.map(([t,i])=>`<tr class="lin" data-i="${i}" tabindex="0"><td>${chaveHTML(t)}</td><td>${esc(t.titulo)}${t.ativo?' <span class="selo">agora</span>':""}</td><td><span class="st ${tipoCol(coluna(t))}">${esc(nomeCol(coluna(t)))}</span></td><td>${t.prs.map(n=>`<span class="lz pr">!${n}</span>`).join(" ")}</td><td>${trilha(t)}</td><td><span class="av p" title="${esc(RESPONSAVEL)}">${SIGLA}</span></td><td>${fbDe(t).length||""}</td></tr>`).join("")}</tbody></table>` : '<p class="estado">Nenhum card com esse filtro.</p>';
+  } else if (visao === "bi") renderBi(); else renderFb();
+}
+function barras(itens, max, cls){
+  const m = max || Math.max(1, ...itens.map(x=>x.n));
+  return itens.length ? `<div class="barras">${itens.map(x=>`<div class="barra-l${x.r||cls?" r":""}"><span>${esc(x.l)}</span><span class="trk"><i style="width:${Math.round(x.n/m*100)}%"></i></span><b>${x.n}</b></div>`).join("")}</div>` : '<p class="semdado">Sem dados ainda.</p>';
+}
+function renderBi(){
+  const ts = TA.filter(passa);
+  const n = t => Math.max(1, t.cards.length);
+  const soma = f => ts.filter(f).reduce((s,t)=>s+n(t),0);
+  const total = soma(()=>true);
+  const merge = soma(t=>t.etapas[5]==="2");
+  const qa = soma(t=>coluna(t)==="ok");
+  const po = soma(aguardaPO);
+  const fbs = FB.filter(f=>ts.some(t=>chave(t)===f.tarefa));
+  const bons = fbs.filter(f=>f.nota==="bom").length;
+  const funil = ETAPAS.map((e,j)=>({l:e, n:soma(t=>t.etapas[j]==="2")}));
+  const porCol = COLUNAS.map(c=>({l:c.nome, n:soma(t=>coluna(t)===c.id), r:c.k==="blk"})).filter(x=>x.n);
+  const porNota = NOTAS.map(x=>({l:x.nome, n:fbs.filter(f=>f.nota===x.id).length, r:x.id!=="bom"}));
+  const travas = [
+    {l:"Aguardando PO", n:po, r:true},
+    {l:"Bloqueados", n:soma(t=>t.status==="bloqueada"), r:true},
+    {l:"Em trabalho agora", n:soma(t=>t.ativo)},
+    {l:"Na fila", n:soma(t=>coluna(t)==="fila")},
+    {l:"Devolvidos pelo QA", n:soma(t=>t.col==="Em correção"), r:true}
+  ];
+  const ajustes = {}; fbs.filter(f=>f.nota!=="bom").forEach(f=>{ajustes[f.titulo]=(ajustes[f.titulo]||0)+1});
+  const topAj = Object.entries(ajustes).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([l,v])=>({l,n:v,r:true}));
+  $("bi").innerHTML = `<div class="kpis">
+      <div class="kpi"><span>Cards${filtro!=="todos"||busca?" (filtro)":""}</span><b>${total}</b></div>
+      <div class="kpi"><span>PR mesclado</span><b>${total?Math.round(merge/total*100):0}%<small>${merge} cards</small></b></div>
+      <div class="kpi"><span>Aprovados pelo QA</span><b>${qa}</b></div>
+      <div class="kpi r"><span>Feedback positivo</span><b>${fbs.length?Math.round(bons/fbs.length*100)+"%":"–"}<small>${fbs.length} feedbacks</small></b></div>
+    </div>
+    <div class="graf">
+      <div><h3>Funil de entrega</h3><p class="nota-bi">Cards que já concluíram cada etapa.</p>${barras(funil,total)}</div>
+      <div><h3>Onde estão os cards</h3><p class="nota-bi">Coluna atual de cada card.</p>${barras(porCol)}</div>
+      <div><h3>O que está travando</h3><p class="nota-bi">Cards parados por decisão ou esperando a vez.</p>${barras(travas,total)}</div>
+      <div><h3>Feedback por avaliação</h3><p class="nota-bi">${fbs.length?"Todos os feedbacks dados nos cards.":"Ainda sem feedback: abra um card e avalie."}</p>${fbs.length?barras(porNota):""}</div>
+      ${topAj.length?`<div><h3>Mais pedidos de ajuste</h3><p class="nota-bi">Cards com mais feedback "Precisa ajustar" ou "Problema".</p>${barras(topAj)}</div>`:""}
+    </div>`;
+}
+function renderFb(){
+  $("fbestado").textContent = fbOk === null ? "Carregando o feedback…" : fbOk === false ? "O feedback não está disponível nesta visualização. Abra o board em claude.ai, com login, para ver e deixar feedback." : FB.length ? "" : "Ainda não há feedback. Abra um card e diga se ficou bom, se precisa ajustar ou se tem problema.";
+  const q = busca.toLowerCase().replace(/^[#!]/,"");
+  const itens = FB.filter(f => !q || [f.titulo,f.texto,...(f.cards||[])].join(" ").toLowerCase().includes(q));
+  $("fbs").innerHTML = itens.map(f=>`<div class="fbitem"><div class="nota ${esc(f.nota)}">${esc(nomeNota(f.nota))}</div><div><p><strong>${esc((f.cards||[]).map(n=>"#"+n).join(" "))}</strong> ${esc(f.titulo)}</p>${f.texto?`<p>${esc(f.texto)}</p>`:""}<small>${esc(nomeDe(f.autor))} · ${esc(quando(f.em))}</small>${TA.some(t=>chave(t)===f.tarefa)?` <button class="ver" data-k="${esc(f.tarefa)}">abrir card</button>`:""}</div></div>`).join("");
+}
+
+let aberta = null, nota = null;
+function abrir(i){
+  const t = TA[i]; aberta = t; nota = null;
+  const col = coluna(t);
+  $("dlg-corpo").innerHTML = `<div class="top">${chaveHTML(t)}<button class="fechar" id="fechar" aria-label="Fechar">×</button></div>
+    <div class="esq">
+      <h2 id="dlg-titulo">${esc(t.titulo)}</h2>
+      ${t.ativo?'<span class="selo">trabalhando agora</span>':""}
+      ${t.motivo||t.obs?`<div><h3>Descrição</h3>${t.motivo?`<p class="texto"><strong>${esc(t.motivo)}</strong></p>`:""}${t.obs?`<p class="texto">${esc(t.obs)}</p>`:""}</div>`:""}
+      <h3>Feedback</h3>
+      <div class="notas" role="group" aria-label="Avaliação">${NOTAS.map(n=>`<button class="${n.id}" data-n="${n.id}" aria-pressed="false">${n.nome}</button>`).join("")}</div>
+      <textarea id="fb-texto" placeholder="O que ficou bom, o que ajustar, o que faltou" aria-label="Comentário"></textarea>
+      <div class="enviar"><button id="fb-enviar" disabled>Salvar</button><small id="fb-msg"></small></div>
+      <h3>Atividade</h3>
+      <div class="hist" id="hist"></div>
+    </div>
+    <div class="dir">
+      <div class="campo"><small>Status</small><div><span class="st ${tipoCol(col)}">${esc(nomeCol(col))}</span>${t.status==="bloqueada"?' <span class="st blk">bloqueado</span>':""}</div></div>
+      ${t.col?`<div class="campo"><small>Coluna no DevOps</small><div>${esc(t.col)}${t.col==="Em desenvolvimento"?(t.done?" · Done":" · Doing"):""}</div></div>`:""}
+      <div class="campo"><small>Responsável</small><div><span class="av p">${SIGLA}</span> ${esc(RESPONSAVEL)}</div></div>
+      ${t.grupo?`<div class="campo"><small>Entrega</small><div>${esc(t.grupo)}</div></div>`:""}
+      <div class="campo"><small>Card</small><div class="links">${t.cards.map(n=>`<a href="${ORG}/_workitems/edit/${n}" target="_blank" rel="noopener">#${n}</a>`).join("")||'<span style="color:var(--faint)">Nenhum</span>'}</div></div>
+      <div class="campo"><small>Pull requests</small><div class="links">${t.prs.map(n=>`<a href="${ORG}/_git/SEU-REPOSITORIO/pullrequest/${n}" target="_blank" rel="noopener">!${n}</a>`).join("")||'<span style="color:var(--faint)">Nenhum</span>'}</div></div>
+      <div class="campo"><small>Etapas</small><ol class="etapas">${[...t.etapas].map((c,j)=>`<li class="e${c}"><i></i><span>${ETAPAS[j]}</span><small>${EST[c]}</small></li>`).join("")}</ol></div>
+    </div>`;
+  $("fb-texto").value = ler("board.rasc." + chave(t), "");
+  pintaDlg();
+  $("dlg").showModal();
+}
+function pintaDlg(){
+  if (!aberta || !$("hist")) return;
+  for (const b of document.querySelectorAll(".notas button")) b.setAttribute("aria-pressed", b.dataset.n === nota);
+  $("fb-enviar").disabled = !(fbOk === true && eu && nota);
+  $("fb-msg").textContent = fbOk === false ? "Feedback indisponível nesta visualização." : fbOk === null ? "Conectando…" : !nota ? "Escolha uma avaliação." : "";
+  $("hist").innerHTML = (fbDe(aberta).length ? "" : '<p class="semdado">Sem feedback ainda.</p>') + fbDe(aberta).map(x=>`<div class="${esc(x.nota)}"><span class="av p" style="background:${cor(x.autor)}">${esc(iniciais(nomeDe(x.autor)))}</span><small><strong>${esc(nomeNota(x.nota))}</strong> · ${esc(nomeDe(x.autor))} · ${esc(quando(x.em))}${x.autor===eu?` <button data-del="${esc(x.id)}">apagar</button>`:""}</small>${x.texto?`<p>${esc(x.texto)}</p>`:""}</div>`).join("");
+}
+async function salvar(){
+  if (!aberta || !nota || !db || !eu) return;
+  const b = $("fb-enviar"); b.disabled = true; $("fb-msg").textContent = "Salvando…";
+  const id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const reg = {tarefa: chave(aberta), cards: aberta.cards, prs: aberta.prs, titulo: aberta.titulo, coluna: nomeCol(coluna(aberta)), nota, texto: $("fb-texto").value.trim().slice(0,2000), autor: eu, em: Date.now()};
+  try {
+    await db.doc("feedback/" + id).set(reg);
+    gravar("board.rasc." + chave(aberta), "");
+    $("fb-texto").value = ""; nota = null; pintaDlg(); $("fb-msg").textContent = "Salvo.";
+  } catch (e) { $("fb-msg").textContent = "Não foi possível salvar. Tente de novo."; b.disabled = false; }
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("button,tr.lin"); if (!el) return;
+  if (el.dataset.f) { filtro = (filtro === el.dataset.f && el.classList.contains("num")) ? "todos" : el.dataset.f; gravar("board.filtro", filtro); render(); }
+  else if (el.dataset.v) { visao = el.dataset.v; gravar("board.visao", visao); render(); }
+  else if (el.dataset.i !== undefined) abrir(+el.dataset.i);
+  else if (el.dataset.k) { const i = TA.findIndex(t=>chave(t)===el.dataset.k); if (i>=0) abrir(i); }
+  else if (el.id === "fechar") $("dlg").close();
+  else if (el.dataset.n) { nota = el.dataset.n; pintaDlg(); }
+  else if (el.id === "fb-enviar") salvar();
+  else if (el.dataset.del && db) db.doc("feedback/" + el.dataset.del).delete().catch(()=>{ $("fb-msg").textContent = "Não foi possível apagar."; });
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("tr.lin")) abrir(+e.target.dataset.i); });
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+document.addEventListener("input", e => { if (e.target.id === "busca") { busca = e.target.value.trim(); render(); } else if (e.target.id === "fb-texto" && aberta) gravar("board.rasc." + chave(aberta), e.target.value); });
+
+const bd = $("board");
+const cols = () => [...bd.querySelectorAll(".coluna")];
+function marcaVisiveis(){
+  const l = bd.scrollLeft, r2 = l + bd.clientWidth;
+  for (const c of cols()) { const btn = document.querySelector(`[data-col="${c.id}"]`); if (btn) btn.classList.toggle("vis", c.offsetLeft - bd.offsetLeft + c.offsetWidth/2 >= l && c.offsetLeft - bd.offsetLeft + c.offsetWidth/2 <= r2); }
+  $("ant").disabled = l <= 2; $("prox").disabled = r2 >= bd.scrollWidth - 2;
+}
+function irPara(c){ if (c) bd.scrollTo({left: c.offsetLeft - bd.offsetLeft, behavior: (self.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth"}); }
+function passo(d){
+  const cs = cols(); const i = cs.findIndex(c => c.offsetLeft - bd.offsetLeft >= bd.scrollLeft - 4);
+  irPara(cs[Math.min(cs.length-1, Math.max(0, (i < 0 ? cs.length-1 : i) + d))]);
+}
+let quadro = 0;
+bd.addEventListener("scroll", () => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(marcaVisiveis); }, {passive:true});
+addEventListener("resize", marcaVisiveis);
+$("ant").addEventListener("click", () => passo(-1));
+$("prox").addEventListener("click", () => passo(1));
+$("saltos").addEventListener("click", e => { const b = e.target.closest("[data-col]"); if (b) irPara($(b.dataset.col)); });
+bd.addEventListener("keydown", e => { if (e.target !== bd) return; if (e.key === "ArrowRight") { e.preventDefault(); passo(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); passo(-1); } });
+// arrastar com o mouse para rolar na horizontal
+let arr = null;
+bd.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(".card,.corpo>*,button,a")) return; arr = {x: e.clientX, l: bd.scrollLeft, moveu: false}; });
+addEventListener("pointermove", e => { if (!arr) return; const dx = e.clientX - arr.x; if (Math.abs(dx) > 4) { arr.moveu = true; bd.classList.add("arrasta"); } if (arr.moveu) bd.scrollLeft = arr.l - dx; });
+addEventListener("pointerup", () => { if (!arr) return; const m = arr.moveu; arr = null; bd.classList.remove("arrasta"); if (m) passo(0); });
+// roda do mouse no cabeçalho das colunas rola na horizontal
+bd.addEventListener("wheel", e => { if (!e.target.closest(".cab") || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); bd.scrollLeft += e.deltaY; }, {passive:false});
+
+let antes = {};
+function marcarMudancas(){
+  const agora = {}; TA.forEach(t => agora[t.id] = JSON.stringify(t));
+  const mudou = Object.keys(agora).filter(id => antes[id] !== undefined && antes[id] !== agora[id]);
+  antes = agora;
+  requestAnimationFrame(() => mudou.forEach(id => { const el = document.querySelector(`.card[data-id="${id}"]`); if (el) { el.classList.remove("mudou"); void el.offsetWidth; el.classList.add("mudou"); } }));
+}
+function pintaVivo(){ const v = $("vivo"); if (v) v.hidden = !aoVivo; }
+render(); marcarMudancas();
+const alvo = document.querySelector(".coluna.tem-ativo");
+if (alvo) { bd.style.scrollBehavior = "auto"; bd.scrollLeft = Math.max(0, alvo.offsetLeft - bd.offsetLeft); bd.style.scrollBehavior = ""; marcaVisiveis(); }
+
+addEventListener("claude:export", e => {
+  e.detail.setRows(".board", TA.map(t=>({"Coluna":nomeCol(coluna(t)),"Cards":t.cards.map(n=>"#"+n).join(" "),"PRs":t.prs.map(n=>"!"+n).join(" "),"Título":t.titulo,"Etapas":t.etapas,"Em trabalho":t.ativo?"sim":"","Observação":t.motivo||t.obs||"","Feedback":fbDe(t).map(f=>nomeNota(f.nota)+(f.texto?": "+f.texto:"")).join(" | ")})));
+  e.detail.setRows("#fbs", FB.map(f=>({"Cards":(f.cards||[]).map(n=>"#"+n).join(" "),"Título":f.titulo,"Avaliação":nomeNota(f.nota),"Comentário":f.texto||"","Autor":nomeDe(f.autor),"Quando":quando(f.em)})));
+});
+
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) { fbOk = false; render(); pintaDlg(); return; }
+  try { [db, user] = await Promise.all([c.use("db"), c.use("user")]); } catch { db = null; }
+  if (!db) { fbOk = false; render(); pintaDlg(); return; }
+  try { eu = user ? await user.id() : null; } catch { eu = null; }
+  db.collection("cards").onSnapshot(snap => {
+    const lista = snap.docs.map(d => d.data()).filter(r => r && r.id);
+    if (!lista.length) return;
+    TA = lista.slice().sort((a,b) => (+(a.ordem ?? a.id) || 0) - (+(b.ordem ?? b.id) || 0)).map(norm);
+    aoVivo = true; pintaVivo();
+    if (aberta) { const nova = TA.find(t => t.id === aberta.id); if (nova) aberta = nova; }
+    render(); marcarMudancas();
+  }, () => {});
+  db.doc("meta/board").onSnapshot(snap => {
+    if (!snap.exists) return;
+    const m = snap.data();
+    if (typeof m.atualizado === "string") AT = m.atualizado;
+    if (typeof m.tokenExpirado === "boolean") TOK = m.tokenExpirado;
+    aoVivo = true; pintaVivo(); render();
+  }, () => {});
+  const timer = setTimeout(() => { if (fbOk === null) { fbOk = false; render(); pintaDlg(); } }, 10000);
+  db.collection("feedback").orderBy("em","desc").onSnapshot(async snap => {
+    clearTimeout(timer); fbOk = true;
+    FB = snap.docs.map(d => Object.assign({id: d.id}, d.data())).filter(f => f && f.tarefa && f.nota);
+    const autores = [...new Set(FB.map(f=>f.autor).filter(Boolean))];
+    if (user && autores.length) { try { nomes = (await user.profiles(autores)) || {}; } catch {} }
+    render(); pintaDlg();
+  }, () => { clearTimeout(timer); fbOk = false; render(); pintaDlg(); });
+})();
+}
+</script>
+</body>
+</html>

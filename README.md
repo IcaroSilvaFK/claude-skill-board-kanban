@@ -1,0 +1,34 @@
+# Board de acompanhamento: skill para Claude Code
+
+Skill que mantém um kanban de acompanhamento de cards (bugs e PBIs) publicado como artifact do Claude. A página lê os cards ao vivo de um banco e mostra:
+
+- **Kanban por etapa:** Na fila, Desenvolvimento, Revisão, Testes, Push, PR e card, Aguardando merge, No QA, Concluído e Bloqueado.
+- **Marcação de trabalho:** card animado quando está "trabalhando agora" e etiqueta "aguarda PO".
+- **Navegação:** busca, filtros, visão em lista, aba BI e painel de detalhes com as sete etapas.
+- **Feedback por card:** ficou bom, precisa ajustar ou problema, guardado para revisar o trabalho depois.
+
+## Conteúdo
+
+```
+board-de-acompanhamento/
+  SKILL.md            # instruções para o agente: esquema dos cards, etapas, como atualizar
+  template/
+    index.html        # página do board (dados de exemplo no bloco <script id="dados">)
+    logo.svg          # logo genérico, troque pelo seu
+```
+
+## Instalação
+
+```bash
+cp -r board-de-acompanhamento ~/.claude/skills/
+```
+
+## Uso
+
+1. Personalize `template/index.html`:
+   - `ORG`: link do seu quadro;
+   - `RESPONSAVEL`;
+   - títulos da barra e do projeto;
+   - logo e cores, se quiser (variáveis CSS do `:root`).
+2. Peça ao Claude: "cria um board novo para a sprint X". Ele publica o artifact e popula os cards a partir do seu quadro.
+3. Durante o trabalho, o agente atualiza os cards a cada mudança de etapa: dev, revisão, testes, push, PR, merge e QA.
