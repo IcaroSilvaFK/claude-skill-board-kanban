@@ -1,6 +1,6 @@
 {
   "name": "board-de-acompanhamento",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kanban de acompanhamento de cards (bugs e PBIs) em artifact do Claude, atualizado pelo agente a cada etapa: dev, revisão, testes, PR, merge e QA.",
   "author": {
     "name": "IcaroSilvaFK"

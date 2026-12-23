@@ -90,6 +90,15 @@ h1{font-size:24px;font-weight:600;margin:6px 0 0;letter-spacing:-.01em}
 .num.r b{color:var(--pink-ink)}
 .num:hover{background:var(--hover)}
 .num[aria-pressed=true]{border-color:var(--em);background:var(--em-bg)}
+.prog{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:220px;height:32px;padding:0 10px;border-radius:4px;background:var(--col);font-size:12px;color:var(--grey)}
+.prog-l{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+.prog-l b{font-size:14px;font-weight:700;color:var(--ink)}
+.prog-l .ok b{color:var(--em-ink)}
+.prog-trk{position:relative;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog-trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.prog-trk i.et{background:var(--lil);opacity:.55}
+.prog-trk i.ok{background:var(--em)}
+.pct{font-size:12px;color:var(--grey);margin-left:6px;font-variant-numeric:tabular-nums}
 main{flex:1;display:flex;flex-direction:column;padding:0 24px 16px}
 #lista,#bi,#fbview{flex:1}
 .trilho{display:flex;gap:4px;align-items:center;margin-bottom:8px}
@@ -387,7 +396,11 @@ function render(){
     {f:"po", n:nC(TA.filter(aguardaPO)), r:true, l:"aguardando PO"},
     {f:"comfb", n:FB.length, l:"feedbacks"}
   ];
-  $("nums").innerHTML = stats.map(s=>`<button class="num${s.r?" r":""}${s.on?" on":""}" data-f="${s.f}" aria-pressed="${filtro===s.f}"><b>${s.n}</b><span>${s.l}</span></button>`).join("");
+  const totC = nC(TA), okC = nC(TA.filter(t=>coluna(t)==="ok"));
+  const etC = TA.reduce((s,t)=>s+[...t.etapas].filter(c=>c==="2").length*Math.max(1,t.cards.length),0);
+  const pOk = totC ? Math.round(okC/totC*100) : 0, pEt = totC ? Math.round(etC/(7*totC)*100) : 0;
+  const prog = `<div class="prog" role="img" aria-label="${pOk}% concluído (${okC} de ${totC} cards aprovados pelo QA); ${pEt}% das etapas feitas" title="Concluído: ${okC} de ${totC} cards aprovados pelo QA. Etapas: ${pEt}% das 7 etapas de todos os cards já feitas."><div class="prog-l"><span class="ok"><b>${pOk}%</b> concluído</span><span><b>${pEt}%</b> das etapas</span></div><div class="prog-trk"><i class="et" style="width:${pEt}%"></i><i class="ok" style="width:${pOk}%"></i></div></div>`;
+  $("nums").innerHTML = prog + stats.map(s=>`<button class="num${s.r?" r":""}${s.on?" on":""}" data-f="${s.f}" aria-pressed="${filtro===s.f}"><b>${s.n}</b><span>${s.l}</span></button>`).join("");
   $("filtros").innerHTML = FILTROS.map(f=>`<button data-f="${f.id}" aria-pressed="${filtro===f.id}">${f.nome}</button>`).join("");
   $("nfb").textContent = FB.length ? FB.length : "";
   for (const b of document.querySelectorAll(".abas button")) b.setAttribute("aria-selected", b.dataset.v === visao);
@@ -404,7 +417,7 @@ function render(){
     $("saltos").innerHTML = [...$("board").querySelectorAll(".coluna")].map(sec=>`<button data-col="${sec.id}" class="${sec.classList.contains("tem-ativo")?"ativo-col":""}${sec.dataset.k==="blk"?" blk-col":""}">${esc(sec.getAttribute("aria-label"))}<b>${sec.querySelector("h2 b").textContent}</b></button>`).join("");
     marcaVisiveis();
   } else if (visao === "lista") {
-    $("lista").innerHTML = vis.length ? `<table class="stack"><thead><tr><th>Chave</th><th>Resumo</th><th>Status</th><th>PR</th><th>Etapas</th><th>Responsável</th><th>Feedback</th></tr></thead><tbody>${vis.map(([t,i])=>`<tr class="lin" data-i="${i}" tabindex="0"><td>${chaveHTML(t)}</td><td>${esc(t.titulo)}${t.ativo?' <span class="selo">agora</span>':""}</td><td><span class="st ${tipoCol(coluna(t))}">${esc(nomeCol(coluna(t)))}</span></td><td>${t.prs.map(n=>`<span class="lz pr">!${n}</span>`).join(" ")}</td><td>${trilha(t)}</td><td><span class="av p" title="${esc(RESPONSAVEL)}">${SIGLA}</span></td><td>${fbDe(t).length||""}</td></tr>`).join("")}</tbody></table>` : '<p class="estado">Nenhum card com esse filtro.</p>';
+    $("lista").innerHTML = vis.length ? `<table class="stack"><thead><tr><th>Chave</th><th>Resumo</th><th>Status</th><th>PR</th><th>Etapas</th><th>Responsável</th><th>Feedback</th></tr></thead><tbody>${vis.map(([t,i])=>`<tr class="lin" data-i="${i}" tabindex="0"><td>${chaveHTML(t)}</td><td>${esc(t.titulo)}${t.ativo?' <span class="selo">agora</span>':""}</td><td><span class="st ${tipoCol(coluna(t))}">${esc(nomeCol(coluna(t)))}</span></td><td>${t.prs.map(n=>`<span class="lz pr">!${n}</span>`).join(" ")}</td><td>${trilha(t)}<span class="pct">${Math.round([...t.etapas].filter(c=>c==="2").length/7*100)}%</span></td><td><span class="av p" title="${esc(RESPONSAVEL)}">${SIGLA}</span></td><td>${fbDe(t).length||""}</td></tr>`).join("")}</tbody></table>` : '<p class="estado">Nenhum card com esse filtro.</p>';
   } else if (visao === "bi") renderBi(); else renderFb();
 }
 function barras(itens, max, cls){

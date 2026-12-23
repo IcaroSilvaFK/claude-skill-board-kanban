@@ -4,6 +4,7 @@ Skill que mantém um kanban de acompanhamento de cards (bugs e PBIs) publicado c
 
 - **Kanban por etapa:** Na fila, Desenvolvimento, Revisão, Testes, Push, PR e card, Aguardando merge, No QA, Concluído e Bloqueado.
 - **Marcação de trabalho:** card animado quando está "trabalhando agora" e etiqueta "aguarda PO".
+- **Progresso:** porcentagem de cards concluídos (aprovados pelo QA) e das etapas feitas, com barra no topo e o percentual de cada card na lista.
 - **Navegação:** busca, filtros, visão em lista, aba BI e painel de detalhes com as sete etapas.
 - **Feedback por card:** ficou bom, precisa ajustar ou problema, guardado para revisar o trabalho depois.
 
