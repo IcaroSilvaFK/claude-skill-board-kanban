@@ -1,0 +1,15 @@
+{
+  "name": "icarosilvafk",
+  "owner": {
+    "name": "IcaroSilvaFK"
+  },
+  "description": "Plugins do IcaroSilvaFK para Claude Code: board de acompanhamento de cards em artifact.",
+  "plugins": [
+    {
+      "name": "board-de-acompanhamento",
+      "source": "./",
+      "description": "Kanban de acompanhamento de cards em artifact do Claude, atualizado a cada etapa.",
+      "version": "1.0.0"
+    }
+  ]
+}

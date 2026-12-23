@@ -1,0 +1,11 @@
+{
+  "name": "board-de-acompanhamento",
+  "version": "1.0.0",
+  "description": "Kanban de acompanhamento de cards (bugs e PBIs) em artifact do Claude, atualizado pelo agente a cada etapa: dev, revisão, testes, PR, merge e QA.",
+  "author": {
+    "name": "IcaroSilvaFK"
+  },
+  "repository": "https://github.com/IcaroSilvaFK/claude-skill-board-kanban",
+  "license": "MIT",
+  "keywords": ["kanban", "board", "qa", "azure-devops", "artifact"]
+}

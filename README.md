@@ -25,20 +25,48 @@ Skill que mantém um kanban de acompanhamento de cards (bugs e PBIs) publicado c
 
 ![BI](docs/bi.png)
 
+## Instalação
+
+Dentro do Claude Code (2.1.275 ou superior), em um passo:
+
+```
+/plugin install board-de-acompanhamento --marketplace IcaroSilvaFK/claude-skill-board-kanban
+```
+
+Ou em dois passos, adicionando o marketplace e instalando o plugin:
+
+```
+/plugin marketplace add IcaroSilvaFK/claude-skill-board-kanban
+/plugin install board-de-acompanhamento@icarosilvafk
+```
+
+Pelo terminal:
+
+```bash
+claude plugin marketplace add IcaroSilvaFK/claude-skill-board-kanban
+claude plugin install board-de-acompanhamento@icarosilvafk
+```
+
+Para atualizar: `claude plugin marketplace update icarosilvafk && claude plugin update board-de-acompanhamento`.
+
+Sem plugin, copie a pasta da skill:
+
+```bash
+git clone https://github.com/IcaroSilvaFK/claude-skill-board-kanban
+cp -r claude-skill-board-kanban/skills/board-de-acompanhamento ~/.claude/skills/
+```
+
 ## Conteúdo
 
 ```
-board-de-acompanhamento/
-  SKILL.md            # instruções para o agente: esquema dos cards, etapas, como atualizar
+.claude-plugin/
+  plugin.json             # manifesto do plugin
+  marketplace.json        # este repositório também é o marketplace
+skills/board-de-acompanhamento/
+  SKILL.md                # instruções para o agente: esquema dos cards, etapas, como atualizar
   template/
-    index.html        # página do board (dados de exemplo no bloco <script id="dados">)
-    logo.svg          # logo genérico, troque pelo seu
-```
-
-## Instalação
-
-```bash
-cp -r board-de-acompanhamento ~/.claude/skills/
+    index.html            # página do board (dados de exemplo no bloco <script id="dados">)
+    logo.svg              # logo genérico, troque pelo seu
 ```
 
 ## Uso
