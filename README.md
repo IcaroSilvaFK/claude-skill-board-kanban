@@ -7,6 +7,24 @@ Skill que mantém um kanban de acompanhamento de cards (bugs e PBIs) publicado c
 - **Navegação:** busca, filtros, visão em lista, aba BI e painel de detalhes com as sete etapas.
 - **Feedback por card:** ficou bom, precisa ajustar ou problema, guardado para revisar o trabalho depois.
 
+## Prints
+
+**Kanban por etapa.** O card em trabalho fica animado, e os 7 traços mostram as etapas.
+
+![Kanban](docs/kanban.png)
+
+**Detalhes do card.** Mostra as etapas, os PRs, o responsável e o feedback.
+
+![Detalhes do card](docs/detalhes.png)
+
+**Backlog em lista**
+
+![Lista](docs/lista.png)
+
+**Relatórios (BI).** Funil de entrega, onde estão os cards, o que está travando e o feedback.
+
+![BI](docs/bi.png)
+
 ## Conteúdo
 
 ```
