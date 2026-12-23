@@ -7,6 +7,7 @@ Skill que mantém um kanban de acompanhamento de cards (bugs e PBIs) publicado c
 - **Progresso:** porcentagem de cards concluídos (aprovados pelo QA) e das etapas feitas, com barra no topo e o percentual de cada card na lista; no BI, a proporção de bugs x features e quanto de cada tipo já foi concluído.
 - **Navegação:** busca, filtros, visão em lista, aba BI e painel de detalhes com as sete etapas.
 - **Feedback por card:** ficou bom, precisa ajustar ou problema, guardado para revisar o trabalho depois.
+- **Rastro do agente:** cada card mostra o que o agente está fazendo agora, os passos executados (recolhíveis) e o custo estimado em tokens e US$; no BI, o ranking das atividades que mais consumiram tokens.
 
 ## Prints
 

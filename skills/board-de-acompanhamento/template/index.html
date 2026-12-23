@@ -16,10 +16,10 @@
 const ATUALIZADO_EM = "—";
 const TOKEN_EXPIRADO = false;
 const TAREFAS = [
-  {"id": 101, "tipo": "Bug", "col": "Em desenvolvimento", "done": false, "titulo": "[Home] Lista vazia sem o cabeçalho da tabela", "grupo": "Home", "prs": [], "etapas": "2100000", "status": "andamento", "ativo": true, "obs": "Desenvolvimento pronto; em revisão."},
-  {"id": 102, "tipo": "Bug", "col": "Em desenvolvimento", "done": true, "titulo": "[Login] Mensagem de erro genérica", "grupo": "Login", "prs": [1001], "etapas": "2222100", "status": "aguardando", "obs": "PR aberto; aguarda merge."},
+  {"id": 101, "tipo": "Bug", "col": "Em desenvolvimento", "done": false, "titulo": "[Home] Lista vazia sem o cabeçalho da tabela", "grupo": "Home", "prs": [], "etapas": "2100000", "status": "andamento", "ativo": true, "obs": "Desenvolvimento pronto; em revisão.", "agora": "Haiku: revisando o diff e rodando os testes dos arquivos tocados.", "passos": [{"em": 1767196800000, "quem": "Opus", "texto": "Leu o card, escreveu o brief e moveu para Em desenvolvimento."}, {"em": 1767198600000, "quem": "Sonnet", "texto": "Teste que falha primeiro; cabeçalho da tabela mantido com a lista vazia."}, {"em": 1767199500000, "quem": "Haiku", "texto": "Revisão iniciada."}], "custo": [{"quem": "Sonnet", "rotulo": "Desenvolvimento", "tokens": 98000, "ms": 1500000}, {"quem": "Haiku", "rotulo": "Revisão", "tokens": 60000, "ms": 240000}]},
+  {"id": 102, "tipo": "Bug", "col": "Em desenvolvimento", "done": true, "titulo": "[Login] Mensagem de erro genérica", "grupo": "Login", "prs": [1001], "etapas": "2222100", "status": "aguardando", "obs": "PR aberto; aguarda merge.", "custo": [{"quem": "Sonnet", "rotulo": "Desenvolvimento", "tokens": 142000, "ms": 2100000}, {"quem": "Haiku", "rotulo": "Revisão", "tokens": 75000, "ms": 300000}, {"quem": "Sonnet", "rotulo": "Correção da revisão", "tokens": 51000, "ms": 600000}]},
   {"id": 103, "tipo": "Bug", "col": "Em verificação QA", "done": false, "titulo": "[Relatórios] Exportação sem filtro de data", "grupo": "Relatórios", "prs": [998], "etapas": "2222221", "status": "andamento", "obs": "No ambiente de QA; aguarda o reteste."},
-  {"id": 104, "tipo": "PBI", "col": "Concluído", "done": false, "titulo": "[Perfil] Foto do usuário", "grupo": "Perfil", "prs": [990], "etapas": "2222222", "status": "andamento", "obs": "Aprovado pelo QA."},
+  {"id": 104, "tipo": "PBI", "col": "Concluído", "done": false, "titulo": "[Perfil] Foto do usuário", "grupo": "Perfil", "prs": [990], "etapas": "2222222", "status": "andamento", "obs": "Aprovado pelo QA.", "custo": [{"quem": "Sonnet", "rotulo": "Desenvolvimento", "tokens": 210000, "ms": 3000000}, {"quem": "Haiku", "rotulo": "Revisão", "tokens": 88000, "ms": 280000}]},
   {"id": 105, "tipo": "Bug", "col": "Aguardando Dev", "done": false, "titulo": "[Busca] Ordem dos resultados", "grupo": "Busca", "prs": [], "etapas": "0000000", "status": "bloqueada", "motivo": "Aguardando decisão do PO.", "obs": ""},
   {"id": 106, "tipo": "Bug", "col": "Aguardando Dev", "done": false, "titulo": "[Home] Filtro de período", "grupo": "Home", "prs": [], "etapas": "0000000", "status": "andamento", "obs": ""}
 ];
@@ -245,6 +245,44 @@ textarea{width:100%;min-height:84px;font-size:14px;padding:8px 10px;border:1px s
 .enviar button{height:32px;padding:0 14px;border:0;border-radius:4px;background:var(--em);color:#fff;font-weight:600;cursor:pointer}
 .enviar button:disabled{opacity:.45;cursor:default}
 .enviar small{color:var(--grey);font-size:12px}
+.agora{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:6px;background:var(--col);border-left:3px solid var(--em);font-size:14px}
+.agora i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--em);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.25;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.agora i{animation:none}}
+.dpassos{border:1px solid var(--line);border-radius:6px}
+.dpassos summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none;font-weight:600;font-size:15px}
+.dpassos summary::-webkit-details-marker{display:none}
+.dpassos summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--grey);border-bottom:2px solid var(--grey);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.dpassos[open] summary::before{transform:rotate(45deg)}
+.dpassos summary .qt{font-size:12px;font-weight:700;color:var(--grey);background:var(--col);border-radius:10px;padding:1px 8px}
+.dpassos summary small{margin-left:auto;font-weight:400;font-size:12px;color:var(--grey);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.dpassos summary:focus-visible{outline:2px solid var(--em);outline-offset:2px;border-radius:6px}
+.dpassos > .passos, .dpassos > .semdado{padding:4px 12px 0;margin:0 0 8px}
+.passos{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.passos li{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);gap:2px 10px;padding:0 0 12px}
+.passos li::before{content:"";grid-row:span 2;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--em);justify-self:center}
+.passos li:not(:last-child)::after{content:"";position:absolute;left:7px;top:17px;bottom:0;width:2px;background:var(--line)}
+.passos li p{margin:0;font-size:14px}
+.passos li small{color:var(--grey);font-size:12px}
+.passos li small b{color:var(--ink);font-weight:600}
+.custo{display:grid;gap:4px;font-size:13px;width:100%}
+.custo .tot{font-size:20px;font-weight:600;color:var(--ink)}
+.custo .lin{display:flex;justify-content:space-between;gap:8px;color:var(--grey)}
+.custo .lin b{color:var(--ink);font-weight:600}
+.custo .obs{color:var(--faint);font-size:11.5px;line-height:1.35}
+.campo div.custo{display:grid;gap:4px;width:100%}
+.campo div.custo div.lin{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:8px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+.rank li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:13px;counter-increment:r}
+.rank li::before{content:counter(r);grid-row:span 2;width:22px;height:22px;border-radius:50%;background:var(--col);color:var(--ink);font-weight:700;font-size:12px;display:grid;place-items:center}
+.rank li:first-child::before{background:var(--em);color:#fff}
+.rank li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li b{font-weight:600;text-align:right;white-space:nowrap}
+.rank li small{grid-column:2/-1;color:var(--grey);font-size:12px}
+.rank li .trk{grid-column:2/-1;height:6px;background:var(--col);border-radius:3px;overflow:hidden}
+.rank li .trk i{display:block;height:100%;background:var(--em);border-radius:3px}
+.rank li button{all:unset;cursor:pointer;color:var(--ink)}
+.rank li button:hover{text-decoration:underline}
 .hist{display:grid;gap:10px}
 .hist div{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 10px}
 .hist .av{grid-row:span 2}
@@ -354,6 +392,24 @@ let filtro = ler("board.filtro","todos"), visao = ler("board.visao","kanban"), b
 let FB = [], fbOk = null, db = null, user = null, eu = null, nomes = {};
 const fbDe = t => FB.filter(f => f.tarefa === chave(t));
 const quando = ms => new Date(ms).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+// Preço de API por milhão de tokens (entrada, saída). O agente informa só o total de tokens: a estimativa supõe 90% entrada e 10% saída, sem o desconto de cache.
+const PRECO = {sonnet:[2,10], haiku:[0.10,0.50], opus:[4,20]};
+const precoDe = q => PRECO[String(q||"").toLowerCase().split(/\s/)[0]] || null;
+const usdDe = u => { const p = precoDe(u.quem); return typeof u.usd === "number" ? u.usd : p ? (u.tokens||0)/1e6*(0.9*p[0]+0.1*p[1]) : 0; };
+const fmtTok = n => n >= 1e6 ? (n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2})+" mi" : n >= 1e3 ? Math.round(n/1e3)+" mil" : String(n||0);
+const fmtMin = ms => { const m = Math.round((ms||0)/60000); return m >= 60 ? Math.floor(m/60)+"h "+(m%60)+"min" : m+" min"; };
+const fmtUsd = v => "US$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function custoHTML(t){
+  const us = Array.isArray(t.custo) ? t.custo : [];
+  if (!us.length) return '<span style="color:var(--faint)">Sem registro ainda</span>';
+  const tok = us.reduce((s,u)=>s+(u.tokens||0),0), ms = us.reduce((s,u)=>s+(u.ms||0),0), usd = us.reduce((s,u)=>s+usdDe(u),0);
+  const por = {}; us.forEach(u=>{const k=u.quem||"Agente"; por[k]=por[k]||{tok:0,usd:0,n:0}; por[k].tok+=u.tokens||0; por[k].usd+=usdDe(u); por[k].n++;});
+  return `<div class="custo"><span class="tot">≈ ${fmtUsd(usd)}</span><div class="lin"><span>Tokens</span><b>${fmtTok(tok)}</b></div><div class="lin"><span>Tempo de agente</span><b>${fmtMin(ms)}</b></div>${Object.entries(por).map(([k,v])=>`<div class="lin"><span>${esc(k)} · ${v.n} ${v.n>1?"rodadas":"rodada"}</span><b>${fmtTok(v.tok)} · ${fmtUsd(v.usd)}</b></div>`).join("")}<span class="obs">Estimativa a preço de API (90% entrada, 10% saída, sem desconto de cache). Rodadas que atenderam mais de um card foram divididas entre eles.</span></div>`;
+}
+function passosHTML(t){
+  const ps = (Array.isArray(t.passos) ? t.passos : []).slice().sort((a,b)=>(b.em||0)-(a.em||0));
+  return ps.length ? `<ol class="passos">${ps.map(p=>`<li><p>${esc(p.texto)}</p><small>${p.quem?`<b>${esc(p.quem)}</b> · `:""}${p.em?esc(quando(p.em)):""}</small></li>`).join("")}</ol>` : '<p class="semdado">Nenhum passo registrado ainda.</p>';
+}
 const nomeDe = id => (nomes[id] && nomes[id].name) || "Alguém";
 const nomeNota = id => (NOTAS.find(n=>n.id===id) || {}).nome || "";
 
@@ -459,6 +515,12 @@ function renderBi(){
   const pBug = total ? Math.round(nBug/total*100) : 0, pFt = total ? 100 - pBug : 0;
   const okBug = soma(t=>ehBug(t)&&coluna(t)==="ok"), okFt = soma(t=>!ehBug(t)&&coluna(t)==="ok");
   const pc = (a,b) => b ? Math.round(a/b*100) : 0;
+  const ativs = [];
+  ts.forEach(t => (Array.isArray(t.custo)?t.custo:[]).forEach(u => ativs.push({t, u, usd: usdDe(u)})));
+  ativs.sort((a,b)=>(b.u.tokens||0)-(a.u.tokens||0));
+  const totTok = ativs.reduce((s,a)=>s+(a.u.tokens||0),0), totUsd = ativs.reduce((s,a)=>s+a.usd,0);
+  const maxTok = Math.max(1, ...ativs.map(a=>a.u.tokens||0));
+  const rank = ativs.length ? `<div><h3>Atividades que mais consumiram tokens</h3><p class="nota-bi">${ativs.length} rodadas de agente · ${fmtTok(totTok)} tokens · ≈ ${fmtUsd(totUsd)} no total (estimativa a preço de API).</p><ol class="rank">${ativs.slice(0,8).map(a=>`<li><span><button data-k="${esc(chave(a.t))}" title="${esc(a.t.titulo)}">${esc(a.u.rotulo||"Rodada")} · ${esc(a.u.quem||"Agente")}</button></span><b>${fmtTok(a.u.tokens||0)}</b><span class="trk"><i style="width:${Math.round((a.u.tokens||0)/maxTok*100)}%"></i></span><small>${a.t.cards.map(n=>"#"+n).join(" ")} ${esc(a.t.titulo)} · ${fmtMin(a.u.ms)} · ${fmtUsd(a.usd)}</small></li>`).join("")}</ol></div>` : `<div><h3>Atividades que mais consumiram tokens</h3><p class="nota-bi">Nenhuma rodada de agente registrada ainda.</p></div>`;
   const mix = `<div><h3>Bugs x features</h3><p class="nota-bi">Proporção dos cards por tipo (features = PBIs e demais itens) e quanto de cada um o QA já aprovou.</p>
       <div class="mix" role="img" aria-label="${pBug}% bugs (${nBug} cards) e ${pFt}% features (${nFt} cards)">${nBug?`<i class="bug" style="width:${pBug}%">${pBug>=8?pBug+"%":""}</i>`:""}${nFt?`<i class="ft" style="width:${pFt}%">${pFt>=8?pFt+"%":""}</i>`:""}</div>
       <div class="mix-leg"><span class="bug">Bugs <b>${pBug}%</b> · ${nBug}</span><span>Features <b>${pFt}%</b> · ${nFt}</span></div>
@@ -471,6 +533,7 @@ function renderBi(){
     </div>
     <div class="graf">
       ${mix}
+      ${rank}
       <div><h3>Funil de entrega</h3><p class="nota-bi">Cards que já concluíram cada etapa.</p>${barras(funil,total)}</div>
       <div><h3>Onde estão os cards</h3><p class="nota-bi">Coluna atual de cada card.</p>${barras(porCol)}</div>
       <div><h3>O que está travando</h3><p class="nota-bi">Cards parados por decisão ou esperando a vez.</p>${barras(travas,total)}</div>
@@ -494,6 +557,8 @@ function abrir(i){
       <h2 id="dlg-titulo">${esc(t.titulo)}</h2>
       ${t.ativo?'<span class="selo">trabalhando agora</span>':""}
       ${t.motivo||t.obs?`<div><h3>Descrição</h3>${t.motivo?`<p class="texto"><strong>${esc(t.motivo)}</strong></p>`:""}${t.obs?`<p class="texto">${esc(t.obs)}</p>`:""}</div>`:""}
+      ${t.agora?`<div><h3>O que o agente está fazendo</h3><div class="agora"><i aria-hidden="true"></i><span>${esc(t.agora)}</span></div></div>`:""}
+      ${(()=>{const ps=Array.isArray(t.passos)?t.passos:[]; const ult=ps.slice().sort((a,b)=>(b.em||0)-(a.em||0))[0]; return `<details class="dpassos"><summary>Passos executados <span class="qt">${ps.length}</span>${ult?`<small>Último: ${ult.quem?esc(ult.quem)+" · ":""}${ult.em?esc(quando(ult.em)):""}</small>`:""}</summary>${passosHTML(t)}</details>`;})()}
       <h3>Feedback</h3>
       <div class="notas" role="group" aria-label="Avaliação">${NOTAS.map(n=>`<button class="${n.id}" data-n="${n.id}" aria-pressed="false">${n.nome}</button>`).join("")}</div>
       <textarea id="fb-texto" placeholder="O que ficou bom, o que ajustar, o que faltou" aria-label="Comentário"></textarea>
@@ -508,6 +573,7 @@ function abrir(i){
       ${t.grupo?`<div class="campo"><small>Entrega</small><div>${esc(t.grupo)}</div></div>`:""}
       <div class="campo"><small>Card</small><div class="links">${t.cards.map(n=>`<a href="${ORG}/_workitems/edit/${n}" target="_blank" rel="noopener">#${n}</a>`).join("")||'<span style="color:var(--faint)">Nenhum</span>'}</div></div>
       <div class="campo"><small>Pull requests</small><div class="links">${t.prs.map(n=>`<a href="${ORG}/_git/SEU-REPOSITORIO/pullrequest/${n}" target="_blank" rel="noopener">!${n}</a>`).join("")||'<span style="color:var(--faint)">Nenhum</span>'}</div></div>
+      <div class="campo"><small>Custo do card</small><div>${custoHTML(t)}</div></div>
       <div class="campo"><small>Etapas</small><ol class="etapas">${[...t.etapas].map((c,j)=>`<li class="e${c}"><i></i><span>${ETAPAS[j]}</span><small>${EST[c]}</small></li>`).join("")}</ol></div>
     </div>`;
   $("fb-texto").value = ler("board.rasc." + chave(t), "");

@@ -58,6 +58,9 @@ Coleções (regras do banco, declaradas na publicação):
   - `bloqueada`: vai para a coluna Bloqueado e exige `motivo`.
 - `ativo: true`: só enquanto alguém trabalha no card agora (o card fica animado). Volte para `false` ao parar.
 - `obs`: uma ou duas frases do estado atual. Reescreva, não acumule: tire o que ficou velho, como "aguarda deploy" depois do deploy.
+- `agora` (opcional): uma frase do que o agente está fazendo neste momento, com o modelo na frente ("Haiku: revisando o diff…"). Apague com `{"__delete__": true}` quando o trabalho parar.
+- `passos` (opcional): lista `[{"em": <ms>, "quem": "Opus|Sonnet|Haiku", "texto": "…"}]` com o que já foi executado. Acrescente um item a cada etapa concluída. O merge troca a lista inteira, então mande sempre a lista completa.
+- `custo` (opcional): uma entrada por rodada de agente, `[{"quem": "Sonnet", "rotulo": "Desenvolvimento", "tokens": N, "ms": N}]`. Use os `subagent_tokens` e `duration_ms` da notificação do agente. Rodada que atendeu mais de um card: divida tokens e tempo entre eles. O custo em US$ é estimado pela página com o preço de API (constante `PRECO`), ou vem pronto num campo `usd`. Alimenta o ranking "Atividades que mais consumiram tokens" do BI.
 
 ## Etapas: 7 dígitos
 
