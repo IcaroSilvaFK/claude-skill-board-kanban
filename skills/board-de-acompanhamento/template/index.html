@@ -192,6 +192,14 @@ td .rodape{flex-wrap:nowrap}
 .barra-l .trk i{display:block;height:100%;background:var(--em);border-radius:4px}
 .barra-l.r .trk i{background:var(--pink-ink)}
 .barra-l b{text-align:right;font-weight:600}
+.mix{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--col);margin:4px 0 10px}
+.mix i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#fff;min-width:0;white-space:nowrap;overflow:hidden}
+.mix i.bug{background:var(--pink-ink)}
+.mix i.ft{background:var(--lil)}
+.mix-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--grey);margin-bottom:12px}
+.mix-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--lil)}
+.mix-leg span.bug::before{background:var(--pink-ink)}
+.mix-leg b{color:var(--ink)}
 .semdado{color:var(--grey);font-size:13px;margin:0}
 .fbs{display:grid;gap:8px}
 .fbitem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 16px;padding:12px 16px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
@@ -446,6 +454,15 @@ function renderBi(){
   ];
   const ajustes = {}; fbs.filter(f=>f.nota!=="bom").forEach(f=>{ajustes[f.titulo]=(ajustes[f.titulo]||0)+1});
   const topAj = Object.entries(ajustes).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([l,v])=>({l,n:v,r:true}));
+  const ehBug = t => /bug/i.test(t.tipo||"");
+  const nBug = soma(ehBug), nFt = total - nBug;
+  const pBug = total ? Math.round(nBug/total*100) : 0, pFt = total ? 100 - pBug : 0;
+  const okBug = soma(t=>ehBug(t)&&coluna(t)==="ok"), okFt = soma(t=>!ehBug(t)&&coluna(t)==="ok");
+  const pc = (a,b) => b ? Math.round(a/b*100) : 0;
+  const mix = `<div><h3>Bugs x features</h3><p class="nota-bi">Proporção dos cards por tipo (features = PBIs e demais itens) e quanto de cada um o QA já aprovou.</p>
+      <div class="mix" role="img" aria-label="${pBug}% bugs (${nBug} cards) e ${pFt}% features (${nFt} cards)">${nBug?`<i class="bug" style="width:${pBug}%">${pBug>=8?pBug+"%":""}</i>`:""}${nFt?`<i class="ft" style="width:${pFt}%">${pFt>=8?pFt+"%":""}</i>`:""}</div>
+      <div class="mix-leg"><span class="bug">Bugs <b>${pBug}%</b> · ${nBug}</span><span>Features <b>${pFt}%</b> · ${nFt}</span></div>
+      ${barras([{l:"Bugs concluídos", n:pc(okBug,nBug), r:true},{l:"Features concluídas", n:pc(okFt,nFt)}],100).replace(/<b>(\d+)<\/b>/g,"<b>$1%</b>")}</div>`;
   $("bi").innerHTML = `<div class="kpis">
       <div class="kpi"><span>Cards${filtro!=="todos"||busca?" (filtro)":""}</span><b>${total}</b></div>
       <div class="kpi"><span>PR mesclado</span><b>${total?Math.round(merge/total*100):0}%<small>${merge} cards</small></b></div>
@@ -453,6 +470,7 @@ function renderBi(){
       <div class="kpi r"><span>Feedback positivo</span><b>${fbs.length?Math.round(bons/fbs.length*100)+"%":"–"}<small>${fbs.length} feedbacks</small></b></div>
     </div>
     <div class="graf">
+      ${mix}
       <div><h3>Funil de entrega</h3><p class="nota-bi">Cards que já concluíram cada etapa.</p>${barras(funil,total)}</div>
       <div><h3>Onde estão os cards</h3><p class="nota-bi">Coluna atual de cada card.</p>${barras(porCol)}</div>
       <div><h3>O que está travando</h3><p class="nota-bi">Cards parados por decisão ou esperando a vez.</p>${barras(travas,total)}</div>
